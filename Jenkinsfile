@@ -1,14 +1,31 @@
 pipeline {
     agent any
- 
+
+    environment {
+        IMAGE_NAME = "trinitech-devops-app"
+        APP_HOST   = "deploy01"
+        APP_SERVER = "devops@deploy01"
+        APP_PORT   = "8080"
+        SSH_OPTS   = "-o BatchMode=yes"
+    }
+
     stages {
-        stage('Pipeline Test') {
+        stage('Checkout') {
             steps {
-                sh 'hostname'
-                sh 'whoami'
-                sh 'pwd'
+                checkout scm
+            }
+        }
+
+        stage('Environment Info') {
+            steps {
+                sh '''
+                    echo "Job Name: ${JOB_NAME}"
+                    echo "Build Number: ${BUILD_NUMBER}"
+                    echo "Workspace: ${WORKSPACE}"
+                    hostname
+                    whoami
+                '''
             }
         }
     }
 }
-
