@@ -92,7 +92,7 @@ pipeline {
             steps {
                 sh '''
                     sleep 5
-                    curl -f http://${APP_HOST}:${APP_PORT}/health
+                    curl -f http://${APP_HOST}:${APP_PORT}/healthz
                 '''
             }
         }
