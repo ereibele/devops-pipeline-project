@@ -66,5 +66,49 @@ pipeline {
                 '''
             }
         }
+
+        stage('Transfer Image') {
+            steps {
+                sh '''
+                    scp ${SSH_OPTS} ${IMAGE_NAME}.tar ${APP_SERVER}:/home/devops/deployments/
+                '''
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                sh '''
+                    ssh ${SSH_OPTS} ${APP_SERVER} "
+                        set -e
+                        docker load -i /home/devops/deployments/${IMAGE_NAME}.tar
+                        docker rm -f ${IMAGE_NAME} || true
+                        docker run -d --name ${IMAGE_NAME} --restart unless-stopped -p ${APP_PORT}:8080 ${IMAGE_NAME}:${BUILD_NUMBER}
+                    "
+                '''
+            }
+        }
+
+        stage('Health Check') {
+            steps {
+                sh '''
+                    sleep 5
+                    curl -f http://${APP_HOST}:${APP_PORT}/health
+                '''
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'DEPLOYMENT SUCCESSFUL'
+        }
+        failure {
+            echo 'PIPELINE FAILED'
+        }
+        always {
+            sh '''
+                rm -f ${IMAGE_NAME}.tar
+            '''
+        }
     }
 }
