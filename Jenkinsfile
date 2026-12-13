@@ -4,7 +4,7 @@ pipeline {
     environment {
         IMAGE_NAME = "trinitech-devops-app"
         APP_HOST   = "deploy01"
-        APP_SERVER = "devops@deploy01"
+        APP_SERVER = "devops@wrongserver"
         APP_PORT   = "8080"
         SSH_OPTS   = "-o BatchMode=yes"
     }
