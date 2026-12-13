@@ -91,8 +91,16 @@ pipeline {
         stage('Health Check') {
             steps {
                 sh '''
-                    sleep 5
-                    curl -f http://${APP_HOST}:${APP_PORT}/health
+                    for i in 1 2 3 4 5 6; do
+                        if curl -fs http://${APP_HOST}:${APP_PORT}/health; then
+                            echo "Health check passed"
+                            exit 0
+                        fi
+                        echo "Attempt ${i} failed; waiting 5 seconds"
+                        sleep 5
+                    done
+                    echo "Health check failed"
+                    exit 1
                 '''
             }
         }
