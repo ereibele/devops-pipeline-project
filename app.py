@@ -7,7 +7,7 @@ app = Flask(__name__)
 def home():
     return """
     <h1>Trinitech DevOps CI/CD Pipeline1</h1>
-    <p>Application Status: Running</p>
+    <p>Application Status: Running (automated deployment)</p>
     <p>Version: 1.5</p>
     """
 
