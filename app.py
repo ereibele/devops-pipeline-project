@@ -18,7 +18,7 @@ def health():
         application="trinitech-devops-app",
         status="healthy",
         version="1.5"
-    ), 200
+    ), 500
 
 
 if __name__ == "__main__":
