@@ -79,6 +79,18 @@ pipeline {
             }
         }
 
+        stage('Capture Previous Image') {
+            steps {
+                script {
+                    env.PREVIOUS_IMAGE = sh(
+                        returnStdout: true,
+                        script: "ssh ${SSH_OPTS} ${APP_SERVER} \"docker inspect --format='{{.Config.Image}}' ${IMAGE_NAME} 2>/dev/null || true\""
+                    ).trim()
+                }
+                echo "Image currently running on ${APP_HOST}: ${env.PREVIOUS_IMAGE ?: 'none'}"
+            }
+        }
+
         stage('Deploy') {
             steps {
                 sh '''
@@ -111,16 +123,47 @@ pipeline {
     }
 
     post {
+        always {
+            sh 'rm -f ${IMAGE_NAME}.tar'
+        }
         success {
             echo 'DEPLOYMENT SUCCESSFUL'
         }
         failure {
             echo 'PIPELINE FAILED'
-        }
-        always {
-            sh '''
-                rm -f ${IMAGE_NAME}.tar
-            '''
+            script {
+                if (env.PREVIOUS_IMAGE?.trim()) {
+                    echo "Release failed. Rolling back ${APP_HOST} to ${env.PREVIOUS_IMAGE}"
+                    def restoreRc = sh(returnStatus: true, script: """
+                        ssh ${SSH_OPTS} ${APP_SERVER} '
+                            docker rm -f ${IMAGE_NAME} || true
+                            docker run -d --name ${IMAGE_NAME} --restart unless-stopped -p ${APP_PORT}:8080 ${env.PREVIOUS_IMAGE}
+                        '
+                    """)
+                    def healthRc = 1
+                    if (restoreRc == 0) {
+                        healthRc = sh(returnStatus: true, script: """
+                            for i in 1 2 3 4 5 6
+                            do
+                                if curl -fs http://${APP_HOST}:${APP_PORT}/health
+                                then
+                                    exit 0
+                                fi
+                                echo "Rollback health check attempt \$i failed; waiting 5 seconds"
+                                sleep 5
+                            done
+                            exit 1
+                        """)
+                    }
+                    if (healthRc == 0) {
+                        echo "ROLLBACK SUCCESSFUL: ${env.PREVIOUS_IMAGE} is serving on ${APP_HOST}"
+                    } else {
+                        echo 'ROLLBACK FAILED: manual intervention required'
+                    }
+                } else {
+                    echo 'No previous image was recorded before deployment, so there is nothing to roll back to'
+                }
+            }
         }
     }
 }
