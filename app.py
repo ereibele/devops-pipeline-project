@@ -8,7 +8,7 @@ def home():
     return """
     <h1>Trinitech DevOps CI/CD Pipeline1</h1>
     <p>Application Status: Running (automated deployment)</p>
-    <p>Version: 1.5</p>
+    <p>Version: 1.6</p>
     """
 
 
@@ -17,7 +17,7 @@ def health():
     return jsonify(
         application="trinitech-devops-app",
         status="healthy",
-        version="1.5"
+        version="1.6"
     ), 200
 
 
